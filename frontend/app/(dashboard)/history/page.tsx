@@ -1,42 +1,34 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createServerClient } from '../../../lib/supabase';
+import { apiGet } from '../../../lib/api';
 import HistoryClient from './HistoryClient';
 
 export default async function HistoryPage() {
-  const cookieStore = cookies();
-  const supabase = createServerClient(cookieStore as any);
+  const cookieStore = await cookies();
+  const supabase = createServerClient(cookieStore);
 
   // Authenticate user first
-  const { data: { user }, error: authErr } = await supabase.auth.getUser();
-  if (authErr || !user) {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) {
     redirect('/login');
   }
 
-  // Fetch tailored CVs directly from Supabase, joining associated tables
-  const { data, error } = await supabase
-    .from('tailored_cvs')
-    .select(`
-      id,
-      created_at,
-      ats_score_before,
-      ats_score_after,
-      keywords_matched,
-      keywords_missing,
-      processing_status,
-      job_descriptions (
-        job_title,
-        company_name,
-        raw_text,
-        extracted_keywords
-      )
-    `)
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: false });
+  const token = session.access_token;
+  let tailoringHistory = [];
+  let fetchError = false;
 
-  if (error) {
-    console.error('Fetch history error:', error);
+  try {
+    const data = await apiGet<any>('/tailor/history?limit=20&offset=0', {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    });
+    tailoringHistory = Array.isArray(data) ? data : (data?.tailoredCvs || []);
+  } catch (error) {
+    console.error('Failed to fetch tailoring history:', error);
+    fetchError = true;
   }
 
-  return <HistoryClient initialHistory={data || []} />;
+  return <HistoryClient initialHistory={tailoringHistory} fetchError={fetchError} />;
 }

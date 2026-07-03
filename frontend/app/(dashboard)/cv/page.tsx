@@ -1,16 +1,33 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import StepIndicator from '../../../components/ui/StepIndicator';
 import CvUploader from '../../../components/cv/CvUploader';
-import { apiPost } from '../../../lib/api';
+import { apiPost, apiGet, getAuthToken } from '../../../lib/api';
 
 export default function CvPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successData, setSuccessData] = useState<{ jobId: string; masterCvId: string } | null>(null);
+  const [existingCv, setExistingCv] = useState<any>(null);
+
+  useEffect(() => {
+    async function loadExistingCv() {
+      try {
+        const token = await getAuthToken();
+        const response = await apiGet<{ masterCv: any }>('/cv/active', {
+          headers: token ? { Authorization: `Bearer ${token}` } : {}
+        });
+        setExistingCv(response?.masterCv || null);
+      } catch (error) {
+        console.error('Could not check existing CV status:', error);
+        // Treat as "no CV yet" state silently - do not show a warning banner
+      }
+    }
+    loadExistingCv();
+  }, []);
 
   const handleParseSubmit = async (file: File | null, pastedText: string) => {
     setLoading(true);
@@ -99,6 +116,28 @@ export default function CvPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-[24px]">
         {/* Left Column (60%) */}
         <div className="lg:col-span-7 flex flex-col">
+          {existingCv && (
+            <div className="bg-[#111827] border border-[#1F2937] rounded-[16px] p-6 flex flex-col md:flex-row items-start md:items-center gap-6 relative overflow-hidden group mb-8 animate-fade-in">
+              <div className="absolute -right-20 -top-20 w-64 h-64 bg-primary/5 rounded-full blur-3xl group-hover:bg-primary/10 transition-colors duration-500 pointer-events-none"></div>
+              
+              <div className="w-16 h-16 rounded-xl bg-[#1C2333] flex items-center justify-center shrink-0 border border-[#374151]">
+                <span className="material-symbols-outlined text-primary text-[32px]">description</span>
+              </div>
+              
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-3 mb-1">
+                  <h3 className="font-heading font-semibold text-[18px] text-white">Active Master CV</h3>
+                  <span className="px-2 py-0.5 rounded-[4px] bg-secondary/10 text-secondary text-xs font-medium border border-secondary/20 flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    Active
+                  </span>
+                </div>
+                <p className="text-sm text-[#9CA3AF] truncate">
+                  Last updated {new Date(existingCv.updated_at).toLocaleDateString()} · {existingCv.cv_json?.personal?.full_name || existingCv.cv_json?.personal?.name || 'Software Engineer'} profile · Version {existingCv.version || 1}
+                </p>
+              </div>
+            </div>
+          )}
           <CvUploader onParseSubmit={handleParseSubmit} isLoading={loading} />
         </div>
 

@@ -8,24 +8,35 @@ import { supabase } from '../../lib/supabase';
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const [userName, setUserName] = useState('Alex Chen');
-  const [userInitials, setUserInitials] = useState('AC');
+  const [userName, setUserName] = useState('User');
+  const [userInitials, setUserInitials] = useState('US');
 
   useEffect(() => {
     async function getUser() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Alex Chen';
-        setUserName(fullName);
-        
-        // Extract initials
-        const initials = fullName
-          .split(' ')
-          .map((n: string) => n[0])
-          .join('')
-          .toUpperCase()
-          .slice(0, 2);
-        setUserInitials(initials || 'US');
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const fullName = user.user_metadata?.full_name || user.email || 'User';
+          setUserName(fullName);
+          
+          // Extract initials
+          let initials = '';
+          if (user.user_metadata?.full_name) {
+            initials = user.user_metadata.full_name
+              .split(' ')
+              .map((n: string) => n[0])
+              .join('')
+              .toUpperCase()
+              .slice(0, 2);
+          } else if (user.email) {
+            initials = user.email.charAt(0).toUpperCase();
+          }
+          setUserInitials(initials || 'US');
+        }
+      } catch (error) {
+        console.error('Failed to load user in sidebar:', error);
+        setUserName('User');
+        setUserInitials('US');
       }
     }
     getUser();
@@ -63,7 +74,7 @@ export default function Sidebar() {
         <div className="min-w-0 flex-1">
           <div className="text-sm font-medium text-white truncate">{userName}</div>
           <div className="text-[10px] text-on-surface-variant font-mono uppercase tracking-wider">
-            Professional Tier
+            Free Plan
           </div>
         </div>
       </div>

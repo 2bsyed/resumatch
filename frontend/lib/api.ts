@@ -14,59 +14,151 @@ export async function getAuthToken(): Promise<string | null> {
   return session?.access_token || null;
 }
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const token = await getAuthToken();
-  const headers = new Headers(options?.headers || {});
+export async function apiGet<T>(path: string, options?: RequestInit & { token?: string }): Promise<T | null> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8000); // 8s timeout
   
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`);
-  }
-  
-  const url = `${BACKEND_URL}${path}`;
-  const response = await fetch(url, {
-    ...options,
-    headers,
-  });
-
-  if (!response.ok) {
-    let errorMsg = `HTTP error! status: ${response.status}`;
-    try {
-      const errorData = await response.json();
-      errorMsg = errorData.message || errorData.error || errorMsg;
-    } catch {
-      // Ignore parse failure
+  try {
+    const token = options?.token || await getAuthToken();
+    const headers = new Headers(options?.headers || {});
+    
+    if (!headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
     }
     
-    const error = new Error(errorMsg) as ApiError;
-    error.status = response.status;
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+    
+    const url = `${BACKEND_URL}${path}`;
+    const response = await fetch(url, {
+      ...options,
+      method: 'GET',
+      headers,
+      signal: controller.signal,
+      cache: 'no-store'
+    });
+    
+    clearTimeout(timeoutId);
+    
+    if (!response.ok) {
+      console.error(`API error: ${response.status} ${path}`);
+      return null; // Return null instead of throwing
+    }
+    
+    return await response.json() as T;
+    
+  } catch (error: any) {
+    clearTimeout(timeoutId);
+    if (error.name === 'AbortError') {
+      console.error(`API timeout: ${path} (backend may be cold-starting)`);
+    } else {
+      console.error(`API fetch error: ${path}`, error.message);
+    }
+    return null; // Return null instead of throwing
+  }
+}
+
+export async function apiPost<T>(path: string, body: any, options?: RequestInit & { token?: string }): Promise<T> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8000); // 8s timeout
+  
+  try {
+    const token = options?.token || await getAuthToken();
+    const isFormData = body instanceof FormData;
+    const headers = new Headers(options?.headers || {});
+    
+    if (!isFormData && body && !headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+    
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+    
+    const url = `${BACKEND_URL}${path}`;
+    const response = await fetch(url, {
+      ...options,
+      method: 'POST',
+      body: isFormData ? body : JSON.stringify(body),
+      headers,
+      signal: controller.signal
+    });
+    
+    clearTimeout(timeoutId);
+    
+    if (!response.ok) {
+      let errorMsg = `HTTP error! status: ${response.status}`;
+      try {
+        const errorData = await response.json();
+        errorMsg = errorData.message || errorData.error || errorMsg;
+      } catch {
+        // Ignore parse failure
+      }
+      
+      const error = new Error(errorMsg) as ApiError;
+      error.status = response.status;
+      throw error;
+    }
+    
+    return await response.json() as T;
+    
+  } catch (error: any) {
+    clearTimeout(timeoutId);
+    if (error.name === 'AbortError') {
+      console.error(`API POST timeout: ${path}`);
+      throw new Error(`Request timed out. The backend server may be cold-starting. Please try again in a few seconds.`);
+    }
     throw error;
   }
-
-  return response.json() as Promise<T>;
 }
 
-export async function apiGet<T>(path: string, options?: RequestInit): Promise<T> {
-  return request<T>(path, { ...options, method: 'GET' });
-}
-
-export async function apiPost<T>(path: string, body: any, options?: RequestInit): Promise<T> {
-  const isFormData = body instanceof FormData;
-  const headers = new Headers(options?.headers || {});
+export async function apiDelete<T>(path: string, options?: RequestInit & { token?: string }): Promise<T> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8000); // 8s timeout
   
-  if (!isFormData && body) {
-    headers.set('Content-Type', 'application/json');
+  try {
+    const token = options?.token || await getAuthToken();
+    const headers = new Headers(options?.headers || {});
+    
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+    
+    const url = `${BACKEND_URL}${path}`;
+    const response = await fetch(url, {
+      ...options,
+      method: 'DELETE',
+      headers,
+      signal: controller.signal
+    });
+    
+    clearTimeout(timeoutId);
+    
+    if (!response.ok) {
+      let errorMsg = `HTTP error! status: ${response.status}`;
+      try {
+        const errorData = await response.json();
+        errorMsg = errorData.message || errorData.error || errorMsg;
+      } catch {
+        // Ignore parse failure
+      }
+      
+      const error = new Error(errorMsg) as ApiError;
+      error.status = response.status;
+      throw error;
+    }
+    
+    return await response.json() as T;
+    
+  } catch (error: any) {
+    clearTimeout(timeoutId);
+    if (error.name === 'AbortError') {
+      console.error(`API DELETE timeout: ${path}`);
+      throw new Error(`Request timed out. Please try again.`);
+    }
+    throw error;
   }
-
-  return request<T>(path, {
-    ...options,
-    method: 'POST',
-    body: isFormData ? body : JSON.stringify(body),
-    headers,
-  });
-}
-
-export async function apiDelete<T>(path: string, options?: RequestInit): Promise<T> {
-  return request<T>(path, { ...options, method: 'DELETE' });
 }
 
 // Named export mapping for backward compatibility with previous mock pages

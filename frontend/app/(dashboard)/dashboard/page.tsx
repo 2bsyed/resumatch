@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { createServerClient } from '../../../lib/supabase';
+import { apiGet } from '../../../lib/api';
 
 // Format date relative to today (e.g. "2d ago")
 function getRelativeTimeString(dateStr: string): string {
@@ -24,30 +25,36 @@ export default async function DashboardPage() {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) return null;
 
+  const token = session.access_token;
+  let masterCv: any = null;
+  let recentTailorings: any[] = [];
+  let backendError = false;
+
   // 1. Fetch active master CV
-  const { data: masterCv } = await supabase
-    .from('master_cvs')
-    .select('*')
-    .eq('user_id', session.user.id)
-    .eq('is_active', true)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  try {
+    const cvResponse = await apiGet<{ masterCv: any }>('/cv/active', {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    });
+    masterCv = cvResponse?.masterCv || null;
+  } catch (error) {
+    console.error('Failed to fetch master CV:', error);
+    backendError = true;
+  }
 
   // 2. Fetch recent tailorings (joining with job_descriptions)
-  const { data: recentTailorings } = await supabase
-    .from('tailored_cvs')
-    .select(`
-      *,
-      job_descriptions (
-        company_name,
-        job_title
-      )
-    `)
-    .eq('user_id', session.user.id)
-    .eq('processing_status', 'complete')
-    .order('created_at', { ascending: false })
-    .limit(3);
+  try {
+    const historyData = await apiGet<any>('/tailor/history?limit=3', {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    });
+    recentTailorings = Array.isArray(historyData) ? historyData : (historyData?.tailoredCvs || []);
+  } catch (error) {
+    console.error('Failed to fetch tailoring history:', error);
+    backendError = true;
+  }
 
   const tailoredList = recentTailorings || [];
 
@@ -71,6 +78,13 @@ export default async function DashboardPage() {
           </button>
         </Link>
       </header>
+
+      {backendError && (
+        <div className="bg-tertiary/10 border border-tertiary/30 text-tertiary rounded-[4px] px-4 py-2 text-xs mb-4 flex items-center gap-2 animate-fade-in">
+          <span className="material-symbols-outlined text-[14px]">info</span>
+          Some data may be loading. Refresh in a moment if content is missing.
+        </div>
+      )}
 
       {/* A) Master CV Status Card */}
       <section className="mb-12">
@@ -113,14 +127,15 @@ export default async function DashboardPage() {
               <span className="material-symbols-outlined text-outline text-[32px]">description</span>
             </div>
             <div className="max-w-md">
-              <h3 className="font-heading font-semibold text-[18px] text-white">Upload Your Master CV First</h3>
+              <h3 className="font-heading font-semibold text-[18px] text-white">Upload your master CV to get started</h3>
               <p className="text-sm text-[#9CA3AF] mt-1 leading-relaxed">
                 Provide a master resume baseline before using AI matching capabilities.
               </p>
             </div>
             <Link href="/cv">
-              <button className="btn-primary cursor-pointer mt-2">
-                Upload CV Now
+              <button className="btn-primary cursor-pointer mt-2 flex items-center gap-2">
+                Upload CV
+                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
               </button>
             </Link>
           </div>
@@ -199,44 +214,33 @@ export default async function DashboardPage() {
         </section>
       ) : (
         /* D) Empty State (if no tailored CVs yet) */
-        masterCv && (
-          <section className="mb-12">
-            <div className="bg-[#111827] border border-[#1F2937] rounded-[16px] p-8 text-center flex flex-col items-center justify-center gap-6 max-w-xl mx-auto my-6">
-              <div className="w-12 h-12 rounded-full bg-[#1C2333] flex items-center justify-center border border-[#374151] text-primary">
-                <span className="material-symbols-outlined text-[24px]">waving_hand</span>
-              </div>
-              <div>
-                <h3 className="font-heading font-semibold text-lg text-white mb-2">Welcome to ResuMatch!</h3>
-                <p className="text-sm text-[#9CA3AF] leading-relaxed">
-                  Let's get your resume ATS-ready. Follow our simple three-step optimization path:
-                </p>
-              </div>
-              <div className="w-full text-left space-y-4 max-w-md bg-[#0A0E1A] p-5 rounded-lg border border-[#1F2937]">
-                <div className="flex items-center gap-3">
-                  <div className="w-6 h-6 rounded-full bg-brand-primary/10 border border-brand-primary/30 flex items-center justify-center text-xs text-brand-primary font-bold font-mono">1</div>
-                  <span className="text-xs text-white">Upload your base Master CV inside the CV tab</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-6 h-6 rounded-full bg-brand-primary/10 border border-brand-primary/30 flex items-center justify-center text-xs text-brand-primary font-bold font-mono">2</div>
-                  <span className="text-xs text-white">Paste the job post description inside the Tailor tab</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-6 h-6 rounded-full bg-brand-secondary/10 border border-brand-secondary/30 flex items-center justify-center text-xs text-brand-secondary font-bold font-mono">3</div>
-                  <span className="text-xs text-white">Review keyword optimizations & download tailored PDF</span>
-                </div>
-              </div>
-              <Link href="/tailor">
-                <button className="btn-primary cursor-pointer">
-                  Get Started
-                </button>
-              </Link>
+        <section className="mb-12">
+          <div className="w-full border border-dashed border-[#374151] rounded-[12px] bg-[#0A0E1A] p-8 flex flex-col items-center justify-center text-center gap-4 hover:border-primary/50 transition-colors duration-300 animate-fade-in">
+            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-[#4F8EF7] text-[24px]">bolt</span>
             </div>
-          </section>
-        )
+            <div className="max-w-md">
+              <h3 className="font-heading font-semibold text-[18px] text-white">
+                Tailor your resume for a new job
+              </h3>
+              <p className="text-sm text-[#9CA3AF] mt-1 leading-relaxed">
+                Paste a job description and get a tailored CV in under 2 minutes.
+              </p>
+            </div>
+            <Link href="/cv">
+              <button className="btn-primary flex items-center justify-center gap-2 cursor-pointer">
+                Start New Tailoring
+                <span className="material-symbols-outlined text-[18px]">
+                  arrow_forward
+                </span>
+              </button>
+            </Link>
+          </div>
+        </section>
       )}
 
-      {/* C) Quick Start card (only if user has master CV) */}
-      {masterCv && (
+      {/* C) Quick Start card (only if user has master CV and already has some tailored CVs) */}
+      {masterCv && tailoredList.length > 0 && (
         <section>
           <div className="w-full border border-dashed border-[#374151] rounded-[12px] bg-[#0A0E1A] p-8 flex flex-col md:flex-row items-center justify-between gap-6 hover:border-primary/50 transition-colors duration-300">
             <div className="flex items-center gap-5">

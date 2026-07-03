@@ -7,9 +7,10 @@ import { getAuthToken, apiDelete } from '../../../lib/api';
 
 interface HistoryClientProps {
   initialHistory: any[];
+  fetchError: boolean;
 }
 
-export default function HistoryClient({ initialHistory }: HistoryClientProps) {
+export default function HistoryClient({ initialHistory, fetchError }: HistoryClientProps) {
   const router = useRouter();
   const [history, setHistory] = useState<any[]>(initialHistory);
   const [searchQuery, setSearchQuery] = useState('');
@@ -333,6 +334,24 @@ export default function HistoryClient({ initialHistory }: HistoryClientProps) {
               </div>
             );
           })}
+        </div>
+      ) : fetchError && history.length === 0 ? (
+        /* Fetch Error State */
+        <div className="mt-16 border-2 border-dashed border-[#1F2937] rounded-[8px] p-12 flex flex-col items-center justify-center text-center bg-[#111827]/50 select-none animate-fade-in">
+          <div className="w-16 h-16 bg-[#1C2333] rounded-full flex items-center justify-center mb-6 border border-[#1F2937] text-error">
+            <span className="material-symbols-outlined text-[32px]">cloud_off</span>
+          </div>
+          <h3 className="text-[20px] font-bold text-white mb-2">Connection Problem</h3>
+          <p className="text-[#9CA3AF] font-sans text-sm max-w-md mb-8 leading-relaxed">
+            Having trouble connecting to the server. Your history will appear here once the connection is restored.
+          </p>
+          <button 
+            onClick={() => router.refresh()}
+            className="bg-primary text-white px-6 py-3 rounded-[6px] font-mono text-label-mono font-bold uppercase hover:brightness-110 shadow-lg flex items-center gap-2 cursor-pointer transition-all"
+          >
+            Refresh Page
+            <span className="material-symbols-outlined text-[18px]">refresh</span>
+          </button>
         </div>
       ) : (
         /* Empty State */

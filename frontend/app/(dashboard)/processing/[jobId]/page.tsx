@@ -33,6 +33,8 @@ export default function ProcessingPage() {
           error: string | null;
         }>(`/tailor/status/${jobId}`);
 
+        if (!data) return;
+
         setStatus(data.status);
         setProgressStep(data.progressStep || 1);
         setProgressTotal(data.progressTotal || 4);

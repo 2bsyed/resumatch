@@ -310,6 +310,28 @@ router.get('/:tailoredCvId/pdf', async (req: AuthenticatedRequest, res: Response
   }
 });
 
+// DELETE /api/tailor/history/all — Delete all tailoring history
+router.delete('/history/all', async (req: AuthenticatedRequest, res: Response) => {
+  const userId = req.user?.id;
+  if (!userId) {
+    return res.status(401).json({ error: 'Unauthorized: missing user context' });
+  }
+
+  try {
+    const { error } = await supabase
+      .from('tailored_cvs')
+      .delete()
+      .eq('user_id', userId);
+
+    if (error) throw error;
+
+    return res.json({ success: true, message: 'All tailoring history deleted successfully' });
+  } catch (error: any) {
+    console.error('Delete all history error:', error);
+    return res.status(500).json({ error: error.message || 'Failed to delete tailoring history' });
+  }
+});
+
 // DELETE /api/tailor/:id — Delete a tailored CV
 router.delete('/:id', async (req: AuthenticatedRequest, res: Response) => {
   const { id } = req.params;

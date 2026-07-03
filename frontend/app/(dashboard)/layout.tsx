@@ -14,7 +14,13 @@ export default async function DashboardLayout({
   const supabaseServer = createServerClient(cookieStore);
 
   // Server-side session validation
-  const { data: { session } } = await supabaseServer.auth.getSession();
+  let session = null;
+  try {
+    const { data } = await supabaseServer.auth.getSession();
+    session = data.session;
+  } catch (error) {
+    console.error('Failed to validate session in layout:', error);
+  }
 
   if (!session) {
     redirect('/login');
