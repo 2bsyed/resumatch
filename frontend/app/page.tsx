@@ -61,14 +61,14 @@ export default function LandingPage() {
               style={{ borderRadius: '6px', boxShadow: '0 0 20px rgba(79, 142, 247, 0.3)' }}
             >
               Upload My Resume
-              <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+              <span className="material-symbols-outlined text-[18px] normal-case">arrow_forward</span>
             </Link>
             <a 
               href="#how-it-works" 
               className="border border-[#1F2937] text-white font-mono text-label-mono px-8 py-3.5 rounded uppercase tracking-wider hover:bg-[#151c25]/80 transition-all duration-200 flex items-center justify-center gap-2 w-full sm:w-auto text-xs"
               style={{ borderRadius: '6px' }}
             >
-              <span className="material-symbols-outlined text-[18px]">play_circle</span>
+              <span className="material-symbols-outlined text-[18px] normal-case">play_circle</span>
               See how it works
             </a>
           </div>

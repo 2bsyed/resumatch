@@ -31,9 +31,10 @@ router.post('/analyze', async (req: AuthenticatedRequest, res: Response) => {
       .select('raw_text, cv_json')
       .eq('id', masterCvId)
       .eq('user_id', userId)
-      .single();
+      .maybeSingle();
 
-    if (cvErr || !cv) {
+    if (cvErr && cvErr.code !== 'PGRST116') throw cvErr;
+    if (!cv) {
       return res.status(404).json({ error: 'Master CV not found or access denied' });
     }
 
@@ -161,9 +162,10 @@ router.get('/status/:jobId', async (req: AuthenticatedRequest, res: Response) =>
       .select('*')
       .eq('id', jobId)
       .eq('user_id', userId)
-      .single();
+      .maybeSingle();
 
-    if (jobErr || !job) {
+    if (jobErr && jobErr.code !== 'PGRST116') throw jobErr;
+    if (!job) {
       return res.status(404).json({ error: 'Job not found or access denied' });
     }
 
@@ -248,9 +250,10 @@ router.get('/:tailoredCvId', async (req: AuthenticatedRequest, res: Response) =>
       `)
       .eq('id', tailoredCvId)
       .eq('user_id', userId)
-      .single();
+      .maybeSingle();
 
-    if (error || !data) {
+    if (error && error.code !== 'PGRST116') throw error;
+    if (!data) {
       return res.status(404).json({ error: 'Tailored CV not found or access denied' });
     }
 
@@ -281,9 +284,10 @@ router.get('/:tailoredCvId/pdf', async (req: AuthenticatedRequest, res: Response
       `)
       .eq('id', tailoredCvId)
       .eq('user_id', userId)
-      .single();
+      .maybeSingle();
 
-    if (error || !tailored) {
+    if (error && error.code !== 'PGRST116') throw error;
+    if (!tailored) {
       return res.status(404).json({ error: 'Tailored CV not found or access denied' });
     }
 

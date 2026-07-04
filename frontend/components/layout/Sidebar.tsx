@@ -50,7 +50,7 @@ export default function Sidebar() {
   const navItems = [
     { label: 'Dashboard', path: '/dashboard', icon: 'dashboard' },
     { label: 'My Master CV', path: '/cv', icon: 'description' },
-    { label: 'New Tailoring', path: '/tailor', icon: 'auto_fix_high' },
+    { label: 'New Tailoring', path: '/tailor', icon: 'auto_awesome' },
     { label: 'History', path: '/history', icon: 'history' },
     { label: 'Settings', path: '/settings', icon: 'settings' },
   ];
@@ -108,7 +108,7 @@ export default function Sidebar() {
               `}
             >
               {/* Material Symbols Outlined Icon replacement */}
-              <span className="material-symbols-outlined text-[18px]">
+              <span className="material-symbols-outlined text-[18px] normal-case">
                 {item.icon}
               </span>
               <span>{item.label}</span>

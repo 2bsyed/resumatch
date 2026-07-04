@@ -15,16 +15,18 @@ export default function CvPage() {
 
   useEffect(() => {
     async function loadExistingCv() {
+      let existingCvData = null;
       try {
         const token = await getAuthToken();
         const response = await apiGet<{ masterCv: any }>('/cv/active', {
           headers: token ? { Authorization: `Bearer ${token}` } : {}
         });
-        setExistingCv(response?.masterCv || null);
+        existingCvData = response?.masterCv || null;
       } catch (error) {
         console.error('Could not check existing CV status:', error);
-        // Treat as "no CV yet" state silently - do not show a warning banner
+        existingCvData = null;
       }
+      setExistingCv(existingCvData);
     }
     loadExistingCv();
   }, []);

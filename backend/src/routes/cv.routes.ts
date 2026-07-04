@@ -157,13 +157,13 @@ router.get('/:id', authMiddleware, async (req: AuthenticatedRequest, res: Respon
       .select('*')
       .eq('id', req.params.id)
       .eq('user_id', userId)
-      .single();
+      .maybeSingle();
     
-    if (error) {
-      if (error.code === 'PGRST116') {
-        return res.status(404).json({ error: 'CV not found' });
-      }
+    if (error && error.code !== 'PGRST116') {
       throw error;
+    }
+    if (!data) {
+      return res.status(404).json({ error: 'CV not found' });
     }
     return res.json({ masterCv: data });
   } catch (error: any) {
@@ -201,9 +201,10 @@ router.put('/:id', authMiddleware, upload.single('file'), async (req: Authentica
         .select('raw_text')
         .eq('id', cvId)
         .eq('user_id', userId)
-        .single();
+        .maybeSingle();
       
-      if (fetchErr || !existingCv) {
+      if (fetchErr && fetchErr.code !== 'PGRST116') throw fetchErr;
+      if (!existingCv) {
         return res.status(404).json({ error: 'CV not found or access denied' });
       }
       rawText = existingCv.raw_text;
