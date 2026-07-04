@@ -3,7 +3,20 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import StepIndicator from '../../../components/ui/StepIndicator';
-import CvUploader from '../../../components/cv/CvUploader';
+import dynamic from 'next/dynamic';
+
+const CvUploader = dynamic(
+  () => import('../../../components/cv/CvUploader'),
+  { 
+    ssr: false,
+    loading: () => (
+      <div className="border-2 border-dashed border-[#1F2937] rounded-xl p-16 text-center text-[#9CA3AF] bg-[#080f17]">
+        Loading uploader...
+      </div>
+    )
+  }
+);
+
 import { apiPost, apiGet, getAuthToken } from '../../../lib/api';
 
 export default function CvPage() {
