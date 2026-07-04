@@ -10,6 +10,14 @@ const config: Config = {
     extend: {
       colors: {
         // Core Palette from DESIGN.md Frontmatter
+        'clinical-primary': '#508ff8',
+        'clinical-on-primary': '#001a40',
+        'clinical-secondary': '#4edea3',
+        'clinical-tertiary': '#ffb95f',
+        'clinical-error': '#ffb4ab',
+        'clinical-surface': '#0d141d',
+        'clinical-surface-container': '#192029',
+        'clinical-outline': '#424753',
         surface: '#0d141d',
         'surface-dim': '#0d141d',
         'surface-bright': '#333a44',
