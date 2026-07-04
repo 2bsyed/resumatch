@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import PulseBar from '../components/ui/PulseBar';
+import PulseBar from '../../components/ui/PulseBar';
 
 export default function Loading() {
   return (

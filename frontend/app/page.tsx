@@ -1,32 +1,12 @@
-'use client';
-
-import React, { useEffect } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import Navbar from '../components/layout/Navbar';
+import ScrollObserver from '../components/ui/ScrollObserver';
 
 export default function LandingPage() {
-  // Add Scroll animations via Intersection Observer (TASK 2)
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.remove('opacity-0', 'translate-y-4');
-            entry.target.classList.add('opacity-100', 'translate-y-0');
-          }
-        });
-      },
-      { threshold: 0.1 }
-    );
-
-    const animatedElements = document.querySelectorAll('.animate-on-scroll');
-    animatedElements.forEach((el) => observer.observe(el));
-
-    return () => observer.disconnect();
-  }, []);
-
   return (
     <div className="relative min-h-screen bg-[#0A0E1A] text-on-surface">
+      <ScrollObserver />
       {/* Dynamic Navigation Bar */}
       <Navbar />
       
